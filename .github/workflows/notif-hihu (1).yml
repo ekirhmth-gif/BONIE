@@ -1,0 +1,29 @@
+name: Kirim Notifikasi HIHU
+
+on:
+  workflow_dispatch:
+
+jobs:
+  notif:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Kirim ke Telegram
+        env:
+          BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          CHAT_ID: ${{ secrets.TELEGRAM_USER_ID }}
+        run: |
+          BOT_TOKEN=$(printf '%s' "$BOT_TOKEN" | tr -d '[:space:]')
+          CHAT_ID=$(printf '%s' "$CHAT_ID" | tr -d '[:space:]')
+          curl -fsSL --retry 8 --retry-delay 15 -o banner.jpg \
+            https://raw.githubusercontent.com/ekirhmth-gif/BONIE/builder/assets/HIHU.jpg
+          MESSAGE="✅ HIHU Kernel Released
+
+          Kernel: Linux 5.15 (GKI & CLO)
+          Root: BakaSU
+
+          Download: https://github.com/ekirhmth-gif/BONIE/releases/tag/HIHU-KERNEL"
+          curl -sS --fail-with-body \
+            --form-string "chat_id=${CHAT_ID}" \
+            --form-string "caption=${MESSAGE}" \
+            -F "photo=@banner.jpg" \
+            "https://api.telegram.org/bot${BOT_TOKEN}/sendPhoto"
