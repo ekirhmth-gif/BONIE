@@ -1,0 +1,20 @@
+name: "Tes Banner"
+on: workflow_dispatch
+
+jobs:
+  tes:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: "Kirim banner"
+        env:
+          BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          CHAT_ID: ${{ secrets.TELEGRAM_USER_ID }}
+        run: |
+          set -euo pipefail
+          BOT_TOKEN=$(printf '%s' "$BOT_TOKEN" | tr -d '[:space:]')
+          CHAT_ID=$(printf '%s' "$CHAT_ID" | tr -d '[:space:]')
+          curl -fsSL -o banner.jpg "https://raw.githubusercontent.com/${{ github.repository }}/builder/assets/HIHU.jpg"
+          curl -sS --fail-with-body \
+            -F "chat_id=$CHAT_ID" -F "photo=@banner.jpg" \
+            --form-string "caption=Tes banner HIHU" \
+            "https://api.telegram.org/bot$BOT_TOKEN/sendPhoto"
