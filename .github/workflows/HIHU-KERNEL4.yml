@@ -943,13 +943,23 @@ jobs:
 
           ⬇️ [Download Here]($RELEASE_URL)"
 
-          curl -sS --fail-with-body -X POST \
-            --data-urlencode "chat_id=${CHAT_ID}" \
-            --data-urlencode "photo=${BANNER_URL}" \
-            --data-urlencode "caption=${MESSAGE}" \
-            -d parse_mode="Markdown" \
-            -d disable_web_page_preview="false" \
-            "https://api.telegram.org/bot${BOT_TOKEN}/sendPhoto"
+          curl -fsSL --retry 8 --retry-delay 15 -o "$RUNNER_TEMP/banner.jpg" "$BANNER_URL" || echo "::warning::Banner tidak terunduh"
+          if ! curl -sS --fail-with-body -X POST \
+              --form-string "chat_id=${CHAT_ID}" \
+              -F "photo=@$RUNNER_TEMP/banner.jpg" \
+              --form-string "caption=${MESSAGE}" \
+              --form-string parse_mode="Markdown" \
+              --form-string disable_web_page_preview="false" \
+              "https://api.telegram.org/bot${BOT_TOKEN}/sendPhoto"
+          then
+            echo "::warning::Banner gagal dimuat, kirim teks saja"
+            curl -sS --fail-with-body -X POST \
+              --data-urlencode "chat_id=${CHAT_ID}" \
+              --data-urlencode "text=${MESSAGE}" \
+              -d parse_mode="Markdown" \
+              -d disable_web_page_preview="false" \
+              "https://api.telegram.org/bot${BOT_TOKEN}/sendMessage"
+          fi
 
   notify-failure:
     name: "🔔 Notifikasi gagal"
@@ -984,9 +994,18 @@ jobs:
 
           🔍 Check the [workflow logs](https://github.com/${{ github.repository }}/actions/runs/${{ github.run_id }}) for details."
            
-          curl -sS --fail-with-body -X POST \
-            --data-urlencode "chat_id=${CHAT_ID}" \
-            --data-urlencode "photo=${BANNER_URL}" \
-            --data-urlencode "caption=${FAILURE_MSG}" \
-            -d parse_mode="Markdown" \
-            "https://api.telegram.org/bot${BOT_TOKEN}/sendPhoto"
+          curl -fsSL --retry 8 --retry-delay 15 -o "$RUNNER_TEMP/banner.jpg" "$BANNER_URL" || echo "::warning::Banner tidak terunduh"
+          if ! curl -sS --fail-with-body -X POST \
+              --form-string "chat_id=${CHAT_ID}" \
+              -F "photo=@$RUNNER_TEMP/banner.jpg" \
+              --form-string "caption=${FAILURE_MSG}" \
+              --form-string parse_mode="Markdown" \
+              "https://api.telegram.org/bot${BOT_TOKEN}/sendPhoto"
+          then
+            echo "::warning::Banner gagal dimuat, kirim teks saja"
+            curl -sS --fail-with-body -X POST \
+              --data-urlencode "chat_id=${CHAT_ID}" \
+              --data-urlencode "text=${FAILURE_MSG}" \
+              -d parse_mode="Markdown" \
+              "https://api.telegram.org/bot${BOT_TOKEN}/sendMessage"
+          fi
